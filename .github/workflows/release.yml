@@ -18,11 +18,13 @@ jobs:
       - name: Unit tests
         run: make test
 
-      - name: Build dylib
+      - name: Build dylibs
         run: |
           make
-          lipo -info build/FilePickerFixer.dylib
-          otool -D build/FilePickerFixer.dylib
+          for d in build/FilePickerFixer.dylib build/LiveContainerFilePicker.dylib; do
+            lipo -info "$d"
+            otool -D "$d"
+          done
 
       - name: Build sample app (simulator)
         run: make sample
@@ -30,7 +32,9 @@ jobs:
       - uses: actions/upload-artifact@v5
         with:
           name: FilePickerFixer
-          path: build/FilePickerFixer.dylib
+          path: |
+            build/FilePickerFixer.dylib
+            build/LiveContainerFilePicker.dylib
 
       - name: Attach to release
         if: startsWith(github.ref, 'refs/tags/')
@@ -39,4 +43,4 @@ jobs:
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
             gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
-          gh release upload "$GITHUB_REF_NAME" build/FilePickerFixer.dylib --clobber
+          gh release upload "$GITHUB_REF_NAME" build/FilePickerFixer.dylib build/LiveContainerFilePicker.dylib --clobber

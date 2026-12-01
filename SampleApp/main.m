@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 VoidyWay
 // FPFSample - opens the Files picker and logs the hostIdentifier the picker ends up with.
 // Build with `make sample` (simulator) or `make sample-device`, then watch the log for "[FPFSample]".
 // Launched with -autoOpen YES it presents the picker on its own after launch.

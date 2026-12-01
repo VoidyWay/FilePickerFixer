@@ -6,19 +6,30 @@ DYLIB       := $(BUILD)/$(NAME).dylib
 IOS_CC      := xcrun -sdk iphoneos clang
 SIM_CC      := xcrun -sdk iphonesimulator clang
 CFLAGS      := -fobjc-arc -Os -Wall -Wextra -Werror
-DYLIB_FLAGS := -dynamiclib -install_name @rpath/$(NAME).dylib -framework Foundation -framework Security
+DYLIB_FLAGS := -dynamiclib -install_name @rpath/$(NAME).dylib -framework Foundation -framework Security -framework UniformTypeIdentifiers
 
 SAMPLE_SRC  := SampleApp/main.m
 SAMPLE_LIBS := -framework UIKit -framework Foundation -framework UniformTypeIdentifiers -rpath @executable_path/Frameworks
 
-.PHONY: all test sample sample-device clean
+.PHONY: all test sample sample-device sample-lc clean
 
-# Release dylib: arm64 + arm64e, iOS 15+, ad-hoc signed.
-all: $(DYLIB)
+LC_NAME     := LiveContainerFilePicker
+LC_DYLIB    := $(BUILD)/$(LC_NAME).dylib
+
+# Release dylibs: arm64 + arm64e, iOS 15+, ad-hoc signed.
+all: $(DYLIB) $(LC_DYLIB)
 
 $(DYLIB): src/FilePickerFixer.m src/FPFAppID.h
 	@mkdir -p $(BUILD)
 	$(IOS_CC) -arch arm64 -arch arm64e -miphoneos-version-min=$(MIN_IOS) $(CFLAGS) $(DYLIB_FLAGS) -o $@ $<
+	codesign -f -s - $@
+
+# Standalone port of LiveContainer's file picker fix.
+$(LC_DYLIB): src/LiveContainerFilePicker.m
+	@mkdir -p $(BUILD)
+	$(IOS_CC) -arch arm64 -arch arm64e -miphoneos-version-min=$(MIN_IOS) $(CFLAGS) -dynamiclib \
+		-install_name @rpath/$(LC_NAME).dylib -framework Foundation -framework UIKit \
+		-framework Security -framework UniformTypeIdentifiers -o $@ $<
 	codesign -f -s - $@
 
 # Unit tests for the ID logic, run on the macOS host.
@@ -27,7 +38,7 @@ test: $(BUILD)/AppIDTests
 
 $(BUILD)/AppIDTests: tests/AppIDTests.m src/FPFAppID.h
 	@mkdir -p $(BUILD)
-	xcrun clang $(CFLAGS) -framework Foundation -o $@ $<
+	xcrun clang $(CFLAGS) -framework Foundation -framework UniformTypeIdentifiers -o $@ $<
 
 # Sample app for the iOS Simulator, with the fixer dylib linked in.
 # Its signature carries a mismatched application-identifier so the fix kicks in.
